@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>سجل المصاريف التشغيلية اليومية</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root{
+      --brown:#4B2C10;
+      --brown-2:#3A220C;
+      --gold:#D4A33A;
+      --ink:#0f172a;
+      --muted:#475569;
+      --paper:#ffffff;
+      --bg1:#FFF7ED;
+      --bg2:#FFFBF5;
+      --line:#E7D7C9;
+      --line2:#D7C2AF;
+      --head:#FFF3E0;
+      --head2:#FFE7C2;
+      --shadow: 0 10px 28px rgba(2, 6, 23, .10);
+      --radius:16px;
+    }
+
+    *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+    
+    body{
+      margin:0;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size:16px; 
+      color:var(--ink);
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      line-height: 1.5;
+    }
+
+    .wrap{ max-width:1100px; margin:0 auto; padding:10px; }
+
+    .page{
+      background:var(--paper);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      padding:20px;
+    }
+
+    .headerLogo{ display:flex; justify-content:center; margin-bottom:15px; }
+    .logoBox{ width:100%; max-width:280px; height:100px; cursor:pointer; display:flex; justify-content:center; }
+    #logoImg{ width:100%; height:100%; object-fit:contain; }
+
+    h1{ text-align:center; font-size:1.4rem; color: var(--brown); margin-bottom: 20px; }
+
+    .meta { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .meta tr { display: flex; flex-wrap: wrap; border: 1px solid var(--line); margin-bottom: 10px; border-radius: 10px; overflow: hidden; }
+    .meta th, .meta td { flex: 1 1 50%; padding: 12px; font-size: 14px; border: none; border-bottom: 1px solid var(--line); }
+    .meta th { background: var(--head); color: var(--brown); text-align: right; }
+    .meta td[colspan="3"] { flex: 1 1 100%; }
+
+    .actions { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .btns { display: flex; gap: 8px; width: 100%; }
+    
+    button { 
+      flex: 1;
+      padding: 12px; 
+      border-radius: 10px; 
+      font-weight: bold; 
+      cursor: pointer; 
+      border: 1px solid var(--line2);
+      font-size: 14px;
+    }
+    .btn-add { background: var(--brown); color: white; }
+    .btn-del { background: #fee2e2; color: #b91c1c; }
+    .btn-pdf { background: #059669; color: white; border: none; }
+
+    .table-container { width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+    table.sheet { width: 100%; min-width: 500px; border-collapse: collapse; }
+    .sheet th, .sheet td { padding: 12px 8px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); text-align: right; }
+    .sheet thead th { background: var(--head); color: var(--brown); }
+
+    input { width: 100%; padding: 8px; border: 1px solid var(--line2); border-radius: 8px; outline: none; }
+    
+    .totalLine {
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--head);
+      padding: 15px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    /* تحسينات الطباعة المخفية */
+    .no-print { display: block; }
+    
+    @media (min-width: 768px) {
+      .meta tr { display: table-row; }
+      .meta th, .meta td { display: table-cell; border: 1px solid var(--line); }
+      button { flex: none; width: auto; padding: 10px 25px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="page" id="invoice">
+      
+      <div class="headerLogo">
+        <div class="logoBox" onclick="document.getElementById('logoInput').click()">
+          <img id="logoImg" alt="شعار الشركة" src="https://www.genspark.ai/api/files/s/N7eKy1mf" />
+          <input id="logoInput" type="file" accept="image/*" style="display:none" onchange="loadLogo(event)" />
+        </div>
+      </div>
+
+      <h1>سجل المصاريف التشغيلية اليومية</h1>
+
+      <table class="meta">
+        <tr>
+          <th>من تاريخ</th>
+          <td><input id="startDate" type="date" /></td>
+          <th>إلى تاريخ</th>
+          <td><input id="endDate" type="date" /></td>
+        </tr>
+        <tr>
+          <th>اسم القروب</th>
+          <td colspan="3"><input id="groupName" type="text" placeholder="أدخل اسم القروب..." /></td>
+        </tr>
+      </table>
+
+      <div class="actions no-print" id="controls">
+        <div class="btns">
+          <button class="btn-add" onclick="addRow()">+ إضافة صف</button>
+          <button class="btn-del" onclick="removeLastRow()">حذف صف</button>
+          <button class="btn-pdf" onclick="generatePDF()">حفظ PDF وطباعة 📄</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="sheet">
+          <thead>
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>الوصف التفصيلي</th>
+              <th style="width: 150px;">المبلغ</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="totalLine">
+        <span>الإجمالي النهائي:</span>
+        <span id="totalValue">0.00</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const tbody = document.getElementById('tbody');
+
+    // إضافة صف جديد
+    function addRow() {
+      const rowCount = tbody.rows.length + 1;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${rowCount}</td>
+        <td><input type="text" class="descInput"></td>
+        <td><input type="number" step="0.01" inputmode="decimal" class="amtInput" oninput="recalc()"></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeLastRow() {
+      if(tbody.rows.length > 0) {
+        tbody.deleteRow(-1);
+        recalc();
+      }
+    }
+
+    function recalc() {
+      let sum = 0;
+      document.querySelectorAll('.amtInput').forEach(inp => {
+        sum += parseFloat(inp.value) || 0;
+      });
+      document.getElementById('totalValue').textContent = sum.toFixed(2) + " ريال";
+    }
+
+    // تغيير الشعار
+    function loadLogo(event) {
+      const reader = new FileReader();
+      reader.onload = function() {
+        document.getElementById('logoImg').src = reader.result;
+      }
+      reader.readAsDataURL(event.target.files[0]);
+    }
+
+    // --- وظيفة استخراج PDF ---
+    function generatePDF() {
+      const element = document.getElementById('invoice');
+      const controls = document.getElementById('controls');
+      
+      // إخفاء الأزرار قبل التصوير
+      controls.style.visibility = 'hidden';
+
+      const opt = {
+        margin:       0.5,
+        filename:     'تقرير_المصاريف.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+
+      // تنفيذ التحويل
+      html2pdf().set(opt).from(element).save().then(() => {
+        // إعادة إظهار الأزرار بعد الانتهاء
+        controls.style.visibility = 'visible';
+      });
+    }
+
+    // إضافة 5 صفوف عند البداية
+    for(let i=0; i<5; i++) addRow();
+  </script>
+</body>
+</html>
